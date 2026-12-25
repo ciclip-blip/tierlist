@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tierliste</title>
+<style>
+  :root { --bg:#0e1117; --card:#171c26; --line:#262e3d; --text:#e8ecf4; --mute:#8b95a9; --accent:#f5c542; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1150px; margin:0 auto; padding:24px 16px 60px; }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  h1 { margin:0; font-size:26px; }
+  #live { font-size:12px; color:var(--mute); margin-left:8px; font-weight:400; }
+  #live.on { color:#4ade80; }
+  input { background:var(--card); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:9px 12px; width:240px; max-width:100%; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
+  button { font:inherit; color:var(--mute); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 12px; cursor:pointer; }
+  button.active { color:#111; background:var(--accent); border-color:var(--accent); font-weight:600; }
+  .queue { margin-top:14px; color:#4ade80; }
+  .list { margin-top:18px; display:flex; flex-direction:column; gap:8px; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
+  .rank { width:36px; font-weight:700; color:var(--accent); }
+  .who { display:flex; align-items:center; gap:10px; min-width:220px; font-weight:600; cursor:pointer; }
+  .who img { width:28px; height:28px; border-radius:4px; }
+  .region { font-size:11px; color:var(--mute); border:1px solid var(--line); border-radius:4px; padding:0 5px; }
+  .badges { display:flex; flex-wrap:wrap; gap:5px; flex:1; }
+  .badge { font-size:12px; border-radius:5px; padding:2px 7px; background:#232a39; }
+  .t1 { color:#ffd44d; } .t2 { color:#cbd5e1; } .t3 { color:#e59a5b; } .t4, .t5 { color:#8b95a9; }
+  .points { color:var(--mute); margin-left:auto; }
+  .columns { margin-top:18px; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; }
+  .column { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .column h2 { font-size:15px; margin:0 0 8px; text-align:center; }
+  .column .who { min-width:0; padding:5px 0; font-weight:500; overflow:hidden; }
+  .column .who span.tag { margin-left:auto; font-size:11px; color:var(--mute); }
+  .empty { color:var(--mute); margin-top:24px; }
+  @media (max-width:800px) { .columns { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Tierliste <span id="live">verbinde…</span></h1>
+    <input id="search" type="search" placeholder="Spieler suchen…" aria-label="Spieler suchen">
+  </header>
+  <nav id="groups"></nav>
+  <nav id="modes"></nav>
+  <div id="content"></div>
+</main>
+<script>
+let data = null;
+let group = 'main';
+let mode = 'overall';
+const $ = (id) => document.getElementById(id);
+
+// Baut Elemente mit textContent, damit Namen nie als HTML ausgeführt werden.
+function el(tag, className, ...children) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  node.append(...children);
+  return node;
+}
+
+function tab(label, active, onClick) {
+  const b = el('button', active ? 'active' : '', label);
+  b.onclick = onClick;
+  return b;
+}
+
+function who(player, extra) {
+  const img = el('img');
+  img.src = `https://mc-heads.net/avatar/${encodeURIComponent(player.name)}/56`;
+  img.alt = '';
+  img.onerror = () => img.remove();
+  const node = el('div', 'who', img, player.name);
+  if (player.region) node.append(el('span', 'region', player.region));
+  if (extra) node.append(el('span', 'tag', extra));
+  node.onclick = () => { $('search').value = player.name; mode = 'overall'; render(); };
+  return node;
+}
+
+const points = (player, modes) => modes.reduce((sum, m) => sum + (data.points[player.tiers[m.key]] || 0), 0);
+const badge = (m, tier) => el('span', `badge t${tier.slice(-1)}`, `${m.name} ${tier}`);
+
+function render() {
+  if (!data) return;
+  const query = $('search').value.trim().toLowerCase();
+  const modes = data.gamemodes.filter((m) => m.group === group);
+
+  $('groups').replaceChildren(
+    tab('Main Tiers', group === 'main', () => { group = 'main'; mode = 'overall'; render(); }),
+    tab('Subtiers', group === 'sub', () => { group = 'sub'; mode = 'overall'; render(); }),
+  );
+  $('modes').replaceChildren(
+    tab('Gesamt', mode === 'overall', () => { mode = 'overall'; render(); }),
+    ...modes.map((m) => tab(m.name + (data.queues[m.key] ? ' ●' : ''), mode === m.key, () => { mode = m.key; render(); })),
+  );
+
+  const content = $('content');
+  content.replaceChildren();
+  const matches = (p) => p.name.toLowerCase().includes(query);
+  const queue = data.queues[mode];
+  if (queue) content.append(el('div', 'queue', `● Queue offen: ${queue.count}/${queue.max} Spieler – im Discord beitreten`));
+
+  if (mode === 'overall') {
+    const ranked = data.players
+      .map((p) => ({ ...p, total: points(p, modes) }))
+      .filter((p) => p.total > 0)
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
+      .map((p, n) => ({ ...p, rank: n + 1 }))
+      .filter(matches);
+    if (!ranked.length) return content.append(el('p', 'empty', 'Noch keine Einträge.'));
+    content.append(el('div', 'list', ...ranked.map((p) => el('div', 'row',
+      el('span', 'rank', `#${p.rank}`),
+      who(p),
+      el('div', 'badges', ...modes.filter((m) => p.tiers[m.key]).map((m) => badge(m, p.tiers[m.key]))),
+      el('span', 'points', `${p.total} Punkte`),
+    ))));
+    return;
+  }
+
+  const columns = [1, 2, 3, 4, 5].map((n) => {
+    const inTier = data.players
+      .filter((p) => p.tiers[mode]?.endsWith(String(n)) && matches(p))
+      // HT vor LT, dann alphabetisch
+      .sort((a, b) => a.tiers[mode].localeCompare(b.tiers[mode]) || a.name.localeCompare(b.name));
+    return el('section', 'column', el('h2', `t${n}`, `Tier ${n}`), ...inTier.map((p) => who(p, p.tiers[mode])));
+  });
+  content.append(el('div', 'columns', ...columns));
+}
+
+let lastText = '';
+let events = null;
+
+function status(ok) {
+  $('live').textContent = ok ? '● aktualisiert automatisch' : 'getrennt, verbinde neu…';
+  $('live').className = ok ? 'on' : '';
+}
+
+// Jeder Besucher holt sich die Daten selbst. Funktioniert lokal und auf GitHub Pages.
+async function load() {
+  try {
+    const res = await fetch(`data.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status);
+    const text = await res.text();
+    status(true);
+    if (text === lastText) return;
+    data = JSON.parse(text);
+    lastText = text;
+    render();
+    // Läuft die Seite direkt beim Bot, kommen Änderungen zusätzlich sofort an.
+    if (data.live && !events) {
+      events = new EventSource('api/events');
+      events.onmessage = load;
+    }
+  } catch (err) {
+    console.error(err);
+    status(false);
+  }
+}
+
+$('search').oninput = render;
+setInterval(load, 20_000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+load();
+</script>
+</body>
+</html>
