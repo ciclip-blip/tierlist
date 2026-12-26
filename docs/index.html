@@ -73,6 +73,8 @@
   .badge:has(svg) { padding-left:3px; }
   .badge.high { background:var(--c); color:#161830; }
   .badge svg { background:var(--deep); border-radius:50%; padding:2px; }
+  .badge.retired { border-style:dashed; color:#b9a7d9; border-color:#8f7db5; }
+  .entry.retired .who { opacity:.55; }
   .t1 { --c:var(--t1); } .t2 { --c:var(--t2); } .t3 { --c:var(--t3); } .t4 { --c:var(--t4); } .t5 { --c:var(--t5); }
 
   .columns { margin-top:20px; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; align-items:start; }
@@ -205,8 +207,12 @@ function who(player) {
   return node;
 }
 
-function badge(modeKey, tier, label = tier) {
-  const node = el('span', `badge t${tier.slice(-1)}${tier.startsWith('H') ? ' high' : ''}`);
+const isRetired = (player, key) => Boolean(player.retired?.includes(key));
+
+function badge(modeKey, tier, retired) {
+  const node = el('span', `badge t${tier.slice(-1)}${retired ? ' retired' : tier.startsWith('H') ? ' high' : ''}`);
+  if (retired) node.title = 'Retired';
+  const label = retired ? `R${tier}` : tier;
   if (modeKey) node.append(icon(modeKey, 20));
   node.append(label);
   return node;
@@ -230,7 +236,7 @@ function renderCard() {
     })].filter(Boolean);
   const section = (g, title) => [el('h3', '', title), el('div', 'grid', ...modesOf(g).map((m) => {
     const tier = player.tiers[m.key];
-    return el('div', tier ? 'cell' : 'cell none', icon(m.key, 24), m.name, tier ? badge(null, tier) : el('span', '', '–'));
+    return el('div', tier ? 'cell' : 'cell none', icon(m.key, 24), m.name, tier ? badge(null, tier, isRetired(player, m.key)) : el('span', '', '–'));
   }))];
   const close = button('close', () => $('card').close(), '✕');
   close.setAttribute('aria-label', 'Schließen');
@@ -263,7 +269,7 @@ function renderOverall(content, matches, query) {
   content.append(el('div', 'list', ...rows.map((p) => button('row card', () => showPlayer(p.name),
     el('span', 'rank', `#${p.rank}`),
     who(p),
-    el('span', 'badges', ...modesOf(group).filter((m) => p.tiers[m.key]).map((m) => badge(m.key, p.tiers[m.key]))),
+    el('span', 'badges', ...modesOf(group).filter((m) => p.tiers[m.key]).map((m) => badge(m.key, p.tiers[m.key], isRetired(p, m.key)))),
     el('span', 'points', String(p.total), el('small', '', ' Pkt.')),
   ))));
 }
@@ -272,10 +278,10 @@ function renderMode(content, matches) {
   content.append(el('div', 'columns', ...[1, 2, 3, 4, 5].map((n) => {
     const inTier = data.players
       .filter((p) => p.tiers[mode]?.endsWith(String(n)) && matches(p))
-      // HT vor LT, dann alphabetisch
-      .sort((a, b) => a.tiers[mode].localeCompare(b.tiers[mode]) || a.name.localeCompare(b.name));
+      // Aktive zuerst, dann HT vor LT, dann alphabetisch
+      .sort((a, b) => isRetired(a, mode) - isRetired(b, mode) || a.tiers[mode].localeCompare(b.tiers[mode]) || a.name.localeCompare(b.name));
     return el('section', `column card t${n}`, el('h2', '', `Tier ${n}`),
-      ...inTier.map((p) => button('entry', () => showPlayer(p.name), who(p), badge(null, p.tiers[mode]))),
+      ...inTier.map((p) => button(isRetired(p, mode) ? 'entry retired' : 'entry', () => showPlayer(p.name), who(p), badge(null, p.tiers[mode], isRetired(p, mode)))),
       ...(inTier.length ? [] : [el('p', 'none', 'Noch niemand')]));
   })));
 }
