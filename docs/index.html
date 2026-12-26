@@ -5,53 +5,176 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tierliste</title>
 <style>
-  :root { --bg:#0e1117; --card:#171c26; --line:#262e3d; --text:#e8ecf4; --mute:#8b95a9; --accent:#f5c542; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
-  main { max-width:1150px; margin:0 auto; padding:24px 16px 60px; }
-  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
-  h1 { margin:0; font-size:26px; }
-  #live { font-size:12px; color:var(--mute); margin-left:8px; font-weight:400; }
-  #live.on { color:#4ade80; }
-  input { background:var(--card); border:1px solid var(--line); color:var(--text); border-radius:8px; padding:9px 12px; width:240px; max-width:100%; }
-  nav { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
-  button { font:inherit; color:var(--mute); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 12px; cursor:pointer; }
-  button.active { color:#111; background:var(--accent); border-color:var(--accent); font-weight:600; }
-  .queue { margin-top:14px; color:#4ade80; }
-  .list { margin-top:18px; display:flex; flex-direction:column; gap:8px; }
-  .row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; }
-  .rank { width:36px; font-weight:700; color:var(--accent); }
-  .who { display:flex; align-items:center; gap:10px; min-width:220px; font-weight:600; cursor:pointer; }
-  .who img { width:28px; height:28px; border-radius:4px; }
-  .region { font-size:11px; color:var(--mute); border:1px solid var(--line); border-radius:4px; padding:0 5px; }
-  .badges { display:flex; flex-wrap:wrap; gap:5px; flex:1; }
-  .badge { font-size:12px; border-radius:5px; padding:2px 7px; background:#232a39; }
-  .t1 { color:#ffd44d; } .t2 { color:#cbd5e1; } .t3 { color:#e59a5b; } .t4, .t5 { color:#8b95a9; }
-  .points { color:var(--mute); margin-left:auto; }
-  .columns { margin-top:18px; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; }
-  .column { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; }
-  .column h2 { font-size:15px; margin:0 0 8px; text-align:center; }
-  .column .who { min-width:0; padding:5px 0; font-weight:500; overflow:hidden; }
-  .column .who span.tag { margin-left:auto; font-size:11px; color:var(--mute); }
-  .empty { color:var(--mute); margin-top:24px; }
-  @media (max-width:800px) { .columns { grid-template-columns:1fr; } }
+  :root {
+    --bg:#1b1e2e; --panel:#252a3f; --raised:#2f3550; --edge-hi:#454d70; --edge-lo:#121421;
+    --text:#f1f3fb; --mute:#9aa3c0; --diamond:#5ee0d8;
+    --t1:#ffc94a; --t2:#cdd8ea; --t3:#e8945a; --t4:#8fa0c4; --t5:#76809e;
+  }
+  * { box-sizing:border-box; }
+  body {
+    margin:0; color:var(--text); font:15px/1.45 system-ui, "Segoe UI", sans-serif;
+    background:var(--bg) radial-gradient(ellipse 900px 420px at 50% -80px, #3a3f6b, transparent) no-repeat;
+    min-height:100vh;
+  }
+  main { max-width:1120px; margin:0 auto; padding:28px 16px 70px; }
+  button, input { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--diamond); outline-offset:2px; }
+  svg.px { shape-rendering:crispEdges; flex:none; }
+
+  /* Kanten wie bei Minecraft-Inventarfeldern */
+  .slot { background:var(--panel); border:2px solid; border-color:var(--edge-hi) var(--edge-lo) var(--edge-lo) var(--edge-hi); }
+
+  header { display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; justify-content:space-between; }
+  h1 { margin:0; font-size:clamp(34px, 7vw, 54px); font-weight:900; letter-spacing:-1px; line-height:1; text-shadow:4px 4px 0 var(--edge-lo); }
+  .sub { margin:10px 0 0; color:var(--mute); font-size:13px; }
+  #live.on { color:#6ee7a0; }
+  #search { width:270px; max-width:100%; padding:10px 14px; background:var(--edge-lo); border:2px solid var(--edge-hi); }
+
+  #groups { display:inline-flex; margin-top:28px; background:var(--edge-lo); padding:4px; gap:4px; }
+  #groups button { border:0; background:none; padding:8px 20px; font-weight:700; color:var(--mute); }
+  #groups button.active { background:var(--raised); color:var(--text); }
+
+  /* Modus-Auswahl als Hotbar */
+  #modes { display:flex; gap:4px; margin-top:10px; padding:6px; background:var(--edge-lo); overflow-x:auto; }
+  #modes button { flex:1 0 82px; display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px 8px; font-size:12px; color:var(--mute); position:relative; }
+  #modes button:hover { background:var(--raised); }
+  #modes button.active { background:var(--raised); border-color:var(--text); color:var(--text); }
+  #modes .dot { position:absolute; top:5px; right:5px; width:7px; height:7px; background:#6ee7a0; }
+
+  .queue { margin:16px 0 0; padding:10px 14px; border-left:4px solid #6ee7a0; background:var(--panel); }
+
+  .podium { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; align-items:end; max-width:720px; margin:34px auto 0; }
+  .step { display:flex; flex-direction:column; align-items:center; background:none; border:0; padding:0; min-width:0; }
+  .step img { height:150px; max-width:100%; object-fit:contain; filter:drop-shadow(0 8px 6px #0007); }
+  .step .name { margin:8px 0; font-weight:800; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .block { width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; border-top:6px solid var(--c); }
+  .block b { font-size:30px; line-height:1; color:var(--c); }
+  .block span { font-size:13px; color:var(--mute); }
+  .p1 { --c:var(--t1); } .p2 { --c:var(--t2); } .p3 { --c:var(--t3); }
+  .p1 .block { height:110px; } .p2 .block { height:84px; } .p3 .block { height:64px; }
+
+  .list { margin-top:18px; display:flex; flex-direction:column; gap:6px; }
+  .row { display:grid; grid-template-columns:44px minmax(170px, 230px) 1fr auto; align-items:center; gap:12px; width:100%; text-align:left; padding:10px 14px; }
+  .row:hover, .entry:hover { background:var(--raised); }
+  .rank { font-weight:900; color:var(--mute); }
+  .who { display:flex; align-items:center; gap:10px; min-width:0; font-weight:700; }
+  .who img { width:32px; height:32px; image-rendering:pixelated; flex:none; }
+  .who .n { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .region { font-size:11px; font-weight:600; color:var(--mute); background:var(--edge-lo); padding:1px 6px; }
+  .badges { display:flex; flex-wrap:wrap; gap:6px; }
+  .points { font-weight:800; white-space:nowrap; }
+  .points small { font-weight:400; color:var(--mute); }
+
+  /* HT ist ausgefüllt, LT nur umrandet */
+  .badge { display:inline-flex; align-items:center; gap:5px; padding:2px 7px 2px 5px; font-size:12px; font-weight:800; border:2px solid var(--c); color:var(--c); }
+  .badge.high { background:var(--c); color:#181a28; }
+  .badge.high svg { background:#181a28; }
+  .t1 { --c:var(--t1); } .t2 { --c:var(--t2); } .t3 { --c:var(--t3); } .t4 { --c:var(--t4); } .t5 { --c:var(--t5); }
+
+  .columns { margin-top:20px; display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; align-items:start; }
+  .column { background:var(--panel); border-top:6px solid var(--c); padding-bottom:6px; }
+  .column h2 { margin:0; padding:10px; font-size:17px; text-align:center; color:var(--c); background:var(--edge-lo); }
+  .entry { display:flex; align-items:center; gap:8px; width:100%; background:none; border:0; padding:7px 10px; text-align:left; }
+  .entry .badge { margin-left:auto; padding:0 5px; font-size:11px; }
+  .entry .who { flex:1; font-weight:600; }
+  .entry .who img { width:24px; height:24px; }
+  .entry .region { display:none; }
+
+  .empty { margin-top:40px; text-align:center; color:var(--mute); }
+
+  dialog { width:min(560px, calc(100vw - 24px)); max-height:90vh; padding:0; color:var(--text); background:var(--panel); border:2px solid var(--edge-hi); box-shadow:0 30px 80px #000a; }
+  dialog::backdrop { background:#0b0c14cc; }
+  .card-head { display:flex; gap:18px; align-items:center; padding:20px; background:var(--edge-lo); }
+  .card-head img { height:120px; }
+  .card-head h2 { margin:0 0 4px; font-size:28px; overflow-wrap:anywhere; }
+  .card-head p { margin:0; color:var(--mute); }
+  .close { margin-left:auto; align-self:flex-start; width:34px; height:34px; }
+  .card-body { padding:4px 20px 20px; }
+  .card-body h3 { margin:18px 0 8px; font-size:15px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px; }
+  .cell { display:flex; align-items:center; gap:8px; padding:7px 9px; background:var(--edge-lo); font-size:13px; }
+  .cell .badge { margin-left:auto; }
+  .cell.none { opacity:.4; }
+  .cell.none > span { margin-left:auto; }
+
+  @media (max-width:800px) {
+    .columns { grid-template-columns:1fr; }
+    .row { grid-template-columns:36px 1fr auto; }
+    .row .badges { grid-column:2 / -1; grid-row:2; }
+    .step img { height:104px; }
+    #search { width:100%; }
+    .card-head { gap:12px; padding:14px; }
+    .card-head img { height:84px; }
+  }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Tierliste <span id="live">verbinde…</span></h1>
+    <div>
+      <h1>Tierliste</h1>
+      <p class="sub"><span id="count"></span> <span id="live">verbinde…</span></p>
+    </div>
     <input id="search" type="search" placeholder="Spieler suchen…" aria-label="Spieler suchen">
   </header>
   <nav id="groups"></nav>
   <nav id="modes"></nav>
   <div id="content"></div>
 </main>
+<dialog id="card"></dialog>
 <script>
 let data = null;
 let group = 'main';
 let mode = 'overall';
+let openPlayer = null;
 const $ = (id) => document.getElementById(id);
+
+// Eigene kleine Pixel-Symbole (8x8). Jeder Buchstabe ist eine Farbe.
+const COLORS = { w:'#f2f5fa', g:'#9aa3b8', G:'#565e78', y:'#ffc94a', o:'#e08d45', r:'#e5545b', p:'#c574f0',
+  b:'#4a8cff', c:'#5ee0d8', e:'#63cf6a', n:'#9a683c', k:'#10121c' };
+const ICONS = {
+  overall: '........ y..yy..y yy.yy.yy yyyyyyyy yryyyyry yyyyyyyy oooooooo ........',
+  vanilla: '...pp... ..pwpp.. .pwpppp. pwpppppp pppppppp .pppppp. ..pppp.. gggppggg',
+  uhc: '....n... ...ne... .yy.yy.. ywyyyyy. yyyyyyy. yyyyyyo. .yyyyo.. ..o.o...',
+  pot: '...nn... ...ww... ...ww... ..wrrw.. .wrrrrw. .wrwrrw. .wrrrrw. ..wwww..',
+  nethop: '........ .gggggg. gwGGGGGg gGGGGGGg gG....Gg gG....Gg gg....gg ........',
+  smp: '..cccc.. .cwccGc. cwccccGc cccGGccc cccGGccc cGccccGc .cGGGGc. ..cccc..',
+  sword: '......cc .....cwc ....cwc. n..cwc.. .ncwc... ..nc.... .n.n.... n...n...',
+  axe: '...ccc.. ..cwccn. ..ccnnc. ....n.c. ...n.... ..n..... .n...... n.......',
+  mace: '....gGg. ...gwggG ...gggGg ....gGg. ...n.g.. ..n..... .n...... n.......',
+  bow: '..nnnnw. .nn...w. nn...w.. n...w... n..w.... n.w..... nw...... w.......',
+  og_vanilla: '....n... ...ne... .pp.pp.. pwyyyyp. pyyyyyp. pyyyyop. .pyyop.. ..p.p...',
+  manhunt: '..gggg.. .gGGrGg. gGGrrGGg gGGrGGGg gGGwGGGg gGwwGGGg .gwGGGg. ..gggg..',
+  bed: '........ ........ wwrrrrrr wwrrrrrr rrrrrrrr nnnnnnnn n......n ........',
+  trident: '.....c.c ......cc ....c.cc .....cc. ....cc.. ...c.... ..c..... .c......',
+  dia_smp: 'cc....cc ccc..ccc cwccccwc ..cccc.. ..cwcc.. ..cccc.. ..cccc.. ........',
+  dia_vanilla: '........ ..cccc.. .cwwccc. cwccccbc .cccbcc. ..cbcc.. ...cc... ........',
+  debuff: '........ ..pppp.. .prrrrp. prwwrrrp prwkkrrp .prkkrp. ..pppp.. ........',
+  creeper: 'eeeeeeee ekkeekke ekkeekke eeekkeee eekkkkee eekkkkee eekeekee eeeeeeee',
+  speed: '....ccc. ...ccc.. ..ccc... .cccccc. ....cc.. ...cc... ..cc.... ..c.....',
+  minecart: '........ g......g gg....gg gGGGGGGg gGGGGGGg .gggggg. .kk..kk. ........',
+  elytra: '...gg... .ggggGg. ggg..ggg ggg..ggg gg....gg gg....gg g......g ........',
+};
+
+function icon(key, size) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 8 8');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('class', 'px');
+  svg.setAttribute('aria-hidden', 'true');
+  (ICONS[key] || '').split(' ').forEach((line, y) => [...line].forEach((ch, x) => {
+    if (ch === '.') return;
+    const dot = document.createElementNS(ns, 'rect');
+    dot.setAttribute('x', x); dot.setAttribute('y', y);
+    dot.setAttribute('width', 1); dot.setAttribute('height', 1);
+    dot.setAttribute('fill', COLORS[ch]);
+    svg.append(dot);
+  }));
+  return svg;
+}
 
 // Baut Elemente mit textContent, damit Namen nie als HTML ausgeführt werden.
 function el(tag, className, ...children) {
@@ -61,79 +184,134 @@ function el(tag, className, ...children) {
   return node;
 }
 
-function tab(label, active, onClick) {
-  const b = el('button', active ? 'active' : '', label);
+function button(className, onClick, ...children) {
+  const b = el('button', className, ...children);
+  b.type = 'button';
   b.onclick = onClick;
   return b;
 }
 
-function who(player, extra) {
+function skin(player, kind) {
   const img = el('img');
-  img.src = `https://mc-heads.net/avatar/${encodeURIComponent(player.name)}/56`;
+  img.src = `https://mc-heads.net/${kind}/${encodeURIComponent(player.name)}`;
   img.alt = '';
-  img.onerror = () => img.remove();
-  const node = el('div', 'who', img, player.name);
+  img.onerror = () => { img.style.visibility = 'hidden'; };
+  return img;
+}
+
+function who(player) {
+  const node = el('span', 'who', skin(player, 'avatar'), el('span', 'n', player.name));
   if (player.region) node.append(el('span', 'region', player.region));
-  if (extra) node.append(el('span', 'tag', extra));
-  node.onclick = () => { $('search').value = player.name; mode = 'overall'; render(); };
   return node;
 }
 
-const points = (player, modes) => modes.reduce((sum, m) => sum + (data.points[player.tiers[m.key]] || 0), 0);
-const badge = (m, tier) => el('span', `badge t${tier.slice(-1)}`, `${m.name} ${tier}`);
+function badge(modeKey, tier, label = tier) {
+  const node = el('span', `badge t${tier.slice(-1)}${tier.startsWith('H') ? ' high' : ''}`);
+  if (modeKey) node.append(icon(modeKey, 14));
+  node.append(label);
+  return node;
+}
 
-function render() {
-  if (!data) return;
-  const query = $('search').value.trim().toLowerCase();
-  const modes = data.gamemodes.filter((m) => m.group === group);
+const modesOf = (g) => data.gamemodes.filter((m) => m.group === g);
+const points = (player, g) => modesOf(g).reduce((sum, m) => sum + (data.points[player.tiers[m.key]] || 0), 0);
+const ranking = (g) => data.players
+  .map((p) => ({ ...p, total: points(p, g) }))
+  .filter((p) => p.total > 0)
+  .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
+  .map((p, n) => ({ ...p, rank: n + 1 }));
 
-  $('groups').replaceChildren(
-    tab('Main Tiers', group === 'main', () => { group = 'main'; mode = 'overall'; render(); }),
-    tab('Subtiers', group === 'sub', () => { group = 'sub'; mode = 'overall'; render(); }),
+function renderCard() {
+  const player = data.players.find((p) => p.name === openPlayer);
+  if (!player) return $('card').close();
+  const info = [player.region && `Region ${player.region}`,
+    ...['main', 'sub'].map((g) => {
+      const entry = ranking(g).find((p) => p.name === player.name);
+      return entry && `${g === 'main' ? 'Main' : 'Subtiers'}: Platz ${entry.rank} mit ${entry.total} Punkten`;
+    })].filter(Boolean);
+  const section = (g, title) => [el('h3', '', title), el('div', 'grid', ...modesOf(g).map((m) => {
+    const tier = player.tiers[m.key];
+    return el('div', tier ? 'cell' : 'cell none', icon(m.key, 20), m.name, tier ? badge(null, tier) : el('span', '', '–'));
+  }))];
+  const close = button('close slot', () => $('card').close(), '✕');
+  close.setAttribute('aria-label', 'Schließen');
+  $('card').replaceChildren(
+    el('div', 'card-head', skin(player, 'body'), el('div', '', el('h2', '', player.name), ...info.map((t) => el('p', '', t))), close),
+    el('div', 'card-body', ...section('main', 'Main Tiers'), ...section('sub', 'Subtiers')),
   );
-  $('modes').replaceChildren(
-    tab('Gesamt', mode === 'overall', () => { mode = 'overall'; render(); }),
-    ...modes.map((m) => tab(m.name + (data.queues[m.key] ? ' ●' : ''), mode === m.key, () => { mode = m.key; render(); })),
-  );
+}
 
-  const content = $('content');
-  content.replaceChildren();
-  const matches = (p) => p.name.toLowerCase().includes(query);
-  const queue = data.queues[mode];
-  if (queue) content.append(el('div', 'queue', `● Queue offen: ${queue.count}/${queue.max} Spieler – im Discord beitreten`));
+function showPlayer(name) {
+  openPlayer = name;
+  renderCard();
+  $('card').showModal();
+}
 
-  if (mode === 'overall') {
-    const ranked = data.players
-      .map((p) => ({ ...p, total: points(p, modes) }))
-      .filter((p) => p.total > 0)
-      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name))
-      .map((p, n) => ({ ...p, rank: n + 1 }))
-      .filter(matches);
-    if (!ranked.length) return content.append(el('p', 'empty', 'Noch keine Einträge.'));
-    content.append(el('div', 'list', ...ranked.map((p) => el('div', 'row',
-      el('span', 'rank', `#${p.rank}`),
-      who(p),
-      el('div', 'badges', ...modes.filter((m) => p.tiers[m.key]).map((m) => badge(m, p.tiers[m.key]))),
-      el('span', 'points', `${p.total} Punkte`),
-    ))));
-    return;
+function renderOverall(content, matches, query) {
+  const all = ranking(group);
+  const podium = !query && all.length >= 3;
+  if (podium) {
+    content.append(el('div', 'podium', ...[1, 0, 2].map((i) => {
+      const p = all[i];
+      return button(`step p${p.rank}`, () => showPlayer(p.name),
+        skin(p, 'body'), el('span', 'name', p.name),
+        el('span', 'block slot', el('b', '', String(p.rank)), el('span', '', `${p.total} Punkte`)));
+    })));
   }
+  const rows = all.slice(podium ? 3 : 0).filter(matches);
+  if (!all.length) content.append(el('p', 'empty', 'Noch keine Tiers eingetragen.'));
+  else if (query && !rows.length) content.append(el('p', 'empty', 'Kein Spieler mit diesem Namen.'));
+  content.append(el('div', 'list', ...rows.map((p) => button('row slot', () => showPlayer(p.name),
+    el('span', 'rank', `#${p.rank}`),
+    who(p),
+    el('span', 'badges', ...modesOf(group).filter((m) => p.tiers[m.key]).map((m) => badge(m.key, p.tiers[m.key]))),
+    el('span', 'points', String(p.total), el('small', '', ' Pkt.')),
+  ))));
+}
 
-  const columns = [1, 2, 3, 4, 5].map((n) => {
+function renderMode(content, matches) {
+  content.append(el('div', 'columns', ...[1, 2, 3, 4, 5].map((n) => {
     const inTier = data.players
       .filter((p) => p.tiers[mode]?.endsWith(String(n)) && matches(p))
       // HT vor LT, dann alphabetisch
       .sort((a, b) => a.tiers[mode].localeCompare(b.tiers[mode]) || a.name.localeCompare(b.name));
-    return el('section', 'column', el('h2', `t${n}`, `Tier ${n}`), ...inTier.map((p) => who(p, p.tiers[mode])));
-  });
-  content.append(el('div', 'columns', ...columns));
+    return el('section', `column t${n}`, el('h2', '', `Tier ${n}`),
+      ...inTier.map((p) => button('entry', () => showPlayer(p.name), who(p), badge(null, p.tiers[mode]))));
+  })));
+}
+
+function render() {
+  if (!data) return;
+  const query = $('search').value.trim().toLowerCase();
+  const tab = (label, g) => button(group === g ? 'active' : '', () => { group = g; mode = 'overall'; render(); }, label);
+  $('groups').replaceChildren(tab('Main Tiers', 'main'), tab('Subtiers', 'sub'));
+
+  const hotbar = $('modes');
+  const scroll = hotbar.scrollLeft;
+  const slot = (key, label) => {
+    const b = button(mode === key ? 'slot active' : 'slot', () => { mode = key; render(); }, icon(key, 28), label);
+    b.setAttribute('aria-pressed', String(mode === key));
+    if (data.queues[key]) b.append(el('span', 'dot'));
+    return b;
+  };
+  hotbar.replaceChildren(slot('overall', 'Gesamt'), ...modesOf(group).map((m) => slot(m.key, m.name)));
+  hotbar.scrollLeft = scroll;
+
+  $('count').textContent = data.players.length === 1 ? '1 Spieler getestet.' : `${data.players.length} Spieler getestet.`;
+  const content = $('content');
+  content.replaceChildren();
+  const matches = (p) => p.name.toLowerCase().includes(query);
+  const queue = data.queues[mode];
+  if (queue) content.append(el('p', 'queue', `Queue offen: ${queue.count}/${queue.max} Spieler. Im Discord beitreten.`));
+  if (mode === 'overall') renderOverall(content, matches, query);
+  else renderMode(content, matches);
+  if ($('card').open) renderCard();
 }
 
 let lastText = '';
 let events = null;
 
 function status(ok) {
-  $('live').textContent = ok ? '● aktualisiert automatisch' : 'getrennt, verbinde neu…';
+  $('live').textContent = ok ? 'Aktualisiert sich automatisch.' : 'Getrennt, verbinde neu…';
   $('live').className = ok ? 'on' : '';
 }
 
@@ -160,6 +338,7 @@ async function load() {
 }
 
 $('search').oninput = render;
+$('card').addEventListener('click', (e) => { if (e.target === $('card')) $('card').close(); });
 setInterval(load, 20_000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 load();
